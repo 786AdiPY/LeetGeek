@@ -9,7 +9,10 @@ export default async function Dashboard() {
   if (!session?.githubId) redirect("/");
 
   const user = await getUserByGithubId(session.githubId);
-  if (!user) redirect("/");
+  if (!user) {
+    redirect("/");
+    return null;
+  }
 
   const submissions = await getRecentSubmissions(user.id);
 
@@ -22,6 +25,10 @@ export default async function Dashboard() {
           user.target_repo_owner && user.target_repo_name
             ? `${user.target_repo_owner}/${user.target_repo_name}`
             : null,
+        aiProvider: user.ai_provider || "gemini",
+        hasAiKey: Boolean(user.ai_api_key),
+        aiModel: user.ai_model || "",
+        aiBaseUrl: user.ai_base_url || "",
       }}
       submissions={submissions}
     />

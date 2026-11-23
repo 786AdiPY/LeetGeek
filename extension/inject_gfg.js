@@ -120,6 +120,22 @@
     _pendingLang = null;
   }
 
+  function dispatchWrong(data) {
+    if (!data) return;
+    const d = data?.data ?? data?.result ?? data;
+    const verdict = d?.verdict ?? d?.status ?? d?.compile_status ?? data?.verdict ?? data?.status ?? '';
+    const s = String(verdict).toLowerCase().trim();
+    if (!s || s === 'running' || s === 'compiling' || s === 'pending' || s === 'ok' || s === 'success') return;
+    if (isAccepted(data)) return;
+    const isSubResponse = data?.submission_id || d?.submission_id || data?.accuracy !== undefined || d?.accuracy !== undefined || data?.message?.accuracy !== undefined || d?.compile_status || data?.compile_status;
+    if (!isSubResponse) return;
+    const status = d?.compile_status || verdict || "Wrong Answer";
+    console.log('[LeetGeek] GFG: Failed submission', status);
+    window.dispatchEvent(new CustomEvent('__leetgeek_gfg_wrong', {
+      detail: { status: String(status) }
+    }));
+  }
+
   const _fetch = window.fetch;
   window.fetch = async function (...args) {
     const url = typeof args[0] === 'string' ? args[0] : (args[0]?.url ?? '');
@@ -138,9 +154,10 @@
 
     const res = await _fetch.apply(this, args);
 
-    // Check ALL responses for acceptance signal
+    // Check ALL responses for acceptance or failure signal
     res.clone().json().then((data) => {
       if (isAccepted(data)) dispatch(data);
+      else dispatchWrong(data);
     }).catch(() => {});
 
     return res;
@@ -166,7 +183,10 @@
     }
     this.addEventListener('load', function () {
       const data = tryParse(this.responseText);
-      if (data && isAccepted(data)) dispatch(data);
+      if (data) {
+        if (isAccepted(data)) dispatch(data);
+        else dispatchWrong(data);
+      }
     });
     return _send.call(this, body, ...rest);
   };

@@ -133,6 +133,23 @@ export function buildFilePaths(
   return { filePaths: [`${folder}/${slug}.${ext}`], ext };
 }
 
+export function buildRevisionFilePath(
+  questionId: string,
+  titleSlug: string,
+  platform = "leetcode"
+): string {
+  const slug = titleSlug.replace(/-/g, "_");
+  const PLATFORM_FOLDER: Record<string, string> = {
+    leetcode: "LeetCode",
+    geeksforgeeks: "GeeksForGeeks",
+    codechef: "CodeChef",
+    codeforces: "Codeforces",
+    hackerrank: "HackerRank",
+  };
+  const folder = PLATFORM_FOLDER[platform] ?? "LeetCode";
+  return `Revision/${folder}/${slug}.md`;
+}
+
 const PLATFORM_URL: Record<string, string> = {
   leetcode: "https://leetcode.com/problems",
   geeksforgeeks: "https://www.geeksforgeeks.org/problems",

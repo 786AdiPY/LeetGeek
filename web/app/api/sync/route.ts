@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUserByExtensionToken, isAlreadySynced, logSubmission } from "@/lib/db";
-import { buildFilePaths, buildFileContent, commitToGitHub } from "@/lib/github";
+import { buildFilePaths, buildFileContent, buildRevisionFilePath, commitToGitHub } from "@/lib/github";
+import { generateRevisionNotes } from "@/lib/ai";
 import type { SyncPayload } from "@/lib/types";
 
 const ALLOWED_ORIGINS = new Set([
@@ -151,6 +152,47 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Generate and commit AI revision notes if an AI API key is configured
+  let revisionPath: string | null = null;
+  const effectiveAiConfig = payload.aiConfig?.apiKey
+    ? payload.aiConfig
+    : user.ai_api_key
+    ? {
+        provider: user.ai_provider || "gemini",
+        apiKey: user.ai_api_key,
+        model: user.ai_model || undefined,
+        baseUrl: user.ai_base_url || undefined,
+      }
+    : null;
+
+  if (effectiveAiConfig && !wasSkipped) {
+    try {
+      console.log(`[LeetGeek] Generating AI revision notes for #${problem.questionId} ${problem.title}...`);
+      const notesMarkdown = await generateRevisionNotes({
+        problem,
+        code,
+        language,
+        platform,
+        aiConfig: effectiveAiConfig,
+      });
+
+      const revPath = buildRevisionFilePath(problem.questionId, problem.titleSlug, platform);
+      const revRes = await commitToGitHub({
+        token: user.github_access_token,
+        owner: user.target_repo_owner,
+        repo: user.target_repo_name,
+        filePath: revPath,
+        content: notesMarkdown,
+        message: `docs: AI revision notes for #${problem.questionId} ${problem.title}`,
+      });
+      revisionPath = revPath;
+      committedPaths.push(revPath);
+      console.log(`[LeetGeek] ✓ Committed AI revision notes: ${revPath} (${revRes.sha})`);
+    } catch (aiErr) {
+      console.warn(`[LeetGeek] Failed to generate/commit revision notes:`, aiErr);
+    }
+  }
+
   await logSubmission({
     user_id: user.id,
     leetcode_submission_id: submissionId,
@@ -165,8 +207,8 @@ export async function POST(req: NextRequest) {
   });
 
   if (wasSkipped) {
-    return NextResponse.json({ status: "already_synced", filePaths: committedPaths, commitSha: lastSha }, { headers: CORS });
+    return NextResponse.json({ status: "already_synced", filePaths: committedPaths, revisionPath, commitSha: lastSha }, { headers: CORS });
   }
 
-  return NextResponse.json({ status: "committed", filePaths: committedPaths, commitSha: lastSha }, { headers: CORS });
+  return NextResponse.json({ status: "committed", filePaths: committedPaths, revisionPath, commitSha: lastSha }, { headers: CORS });
 }

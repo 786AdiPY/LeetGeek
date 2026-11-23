@@ -6,6 +6,10 @@ export interface User {
   target_repo_owner: string | null;
   target_repo_name: string | null;
   extension_token: string;
+  ai_provider?: string | null;
+  ai_api_key?: string | null;
+  ai_model?: string | null;
+  ai_base_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -32,11 +36,19 @@ export type Platform =
   | "codeforces"
   | "hackerrank";
 
+export interface AIConfig {
+  provider: string; // "gemini" | "openai" | "groq" | "deepseek" | "custom"
+  apiKey: string;
+  model?: string;
+  baseUrl?: string;
+}
+
 export interface SyncPayload {
   submissionId: string;
   code: string;
   language: string;
   platform?: Platform;
+  aiConfig?: AIConfig;
   problem: {
     questionId: string;
     title: string;

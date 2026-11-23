@@ -49,6 +49,15 @@
     }));
   }
 
+  function dispatchWrong(data) {
+    const m = data?.model ?? data;
+    const status = String(m?.status ?? '').trim();
+    if (!status || status.toLowerCase() === 'processing' || status.toLowerCase() === 'running') return;
+    window.dispatchEvent(new CustomEvent('__leetgeek_hr_wrong', {
+      detail: { status }
+    }));
+  }
+
   const _fetch = window.fetch;
   window.fetch = async function (...args) {
     const url = typeof args[0] === 'string' ? args[0] : (args[0]?.url ?? '');
@@ -62,6 +71,7 @@
       res.clone().json().then((data) => {
         console.log('[LeetGeek] HR intercept (fetch)', url, data);
         if (isAccepted(data)) dispatch(data);
+        else dispatchWrong(data);
       }).catch(() => {});
     }
     return res;
@@ -77,7 +87,10 @@
       if (!isSubmissionUrl(url)) return;
       const data = tryParse(this.responseText);
       console.log('[LeetGeek] HR intercept (xhr)', url, data);
-      if (data && isAccepted(data)) dispatch(data);
+      if (data) {
+        if (isAccepted(data)) dispatch(data);
+        else dispatchWrong(data);
+      }
     });
     return _send.call(this, body, ...r);
   };

@@ -12,6 +12,10 @@ interface Props {
     username: string;
     extensionToken: string;
     repo: string | null;
+    aiProvider?: string;
+    hasAiKey?: boolean;
+    aiModel?: string;
+    aiBaseUrl?: string;
   };
   submissions: SyncedSubmission[];
 }
@@ -92,6 +96,75 @@ export function DashboardClient({ user, submissions }: Props) {
   const [selectedRepo, setSelectedRepo] = useState("");
   const [saving, setSaving] = useState(false);
   const [commitPage, setCommitPage] = useState(0);
+
+  // AI Settings state
+  const [aiProvider, setAiProvider] = useState(user.aiProvider || "gemini");
+  const [aiApiKey, setAiApiKey] = useState("");
+  const [hasAiKey, setHasAiKey] = useState(user.hasAiKey || false);
+  const [aiModel, setAiModel] = useState(user.aiModel || "");
+  const [aiBaseUrl, setAiBaseUrl] = useState(user.aiBaseUrl || "");
+  const [showAiKey, setShowAiKey] = useState(false);
+  const [savingAi, setSavingAi] = useState(false);
+  const [aiSaveMsg, setAiSaveMsg] = useState<{ text: string; ok: boolean } | null>(null);
+
+  const saveAiSettings = async () => {
+    setSavingAi(true);
+    setAiSaveMsg(null);
+    try {
+      const res = await fetch("/api/user", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aiConfig: {
+            provider: aiProvider,
+            apiKey: aiApiKey || undefined,
+            model: aiModel.trim() || undefined,
+            baseUrl: aiBaseUrl.trim() || undefined,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        if (aiApiKey) setHasAiKey(true);
+        setAiApiKey("");
+        setAiSaveMsg({ text: "AI settings saved successfully! ✓", ok: true });
+        setTimeout(() => setAiSaveMsg(null), 4000);
+      } else {
+        setAiSaveMsg({ text: data.error || "Failed to save AI settings", ok: false });
+      }
+    } catch {
+      setAiSaveMsg({ text: "Network error saving AI settings", ok: false });
+    } finally {
+      setSavingAi(false);
+    }
+  };
+
+  const removeAiKey = async () => {
+    if (!confirm("Remove saved AI API key?")) return;
+    setSavingAi(true);
+    try {
+      const res = await fetch("/api/user", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aiConfig: {
+            provider: aiProvider,
+            apiKey: "",
+            model: "",
+            baseUrl: "",
+          },
+        }),
+      });
+      if (res.ok) {
+        setHasAiKey(false);
+        setAiApiKey("");
+        setAiSaveMsg({ text: "AI key removed", ok: true });
+        setTimeout(() => setAiSaveMsg(null), 3000);
+      }
+    } finally {
+      setSavingAi(false);
+    }
+  };
 
   // Platforms the extension has actually run on (reported by the dashboard
   // content script via postMessage). Empty until the extension bridges it in.
@@ -408,6 +481,146 @@ export function DashboardClient({ user, submissions }: Props) {
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        {/* AI Revision & Smart Hints */}
+        <div className="card elev-sm" style={{ padding: "var(--space-4)", gap: "var(--space-3)" }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <h6 className="text-muted" style={{ margin: 0 }}>AI Revision Notes & Smart Hints</h6>
+                {hasAiKey && (
+                  <span style={{ fontSize: "11px", fontWeight: 700, padding: "2px 8px", borderRadius: "999px", background: "var(--color-accent-2-100)", color: "var(--color-accent-2-700)" }}>
+                    Active ✓
+                  </span>
+                )}
+              </div>
+              <p className="text-muted" style={{ margin: "4px 0 0", fontSize: "13px" }}>
+                Automatically generate question-wise revision notes in your repo's <code>Revision/</code> folder upon solve, and get smart hints on failed submissions.
+              </p>
+            </div>
+            <span className="text-muted" style={{ fontSize: "12px" }}>Gemini · OpenAI · Groq · DeepSeek</span>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "var(--space-3)" }}>
+            {/* Provider Selector */}
+            <div>
+              <label style={{ display: "block", fontSize: "12px", color: "var(--color-neutral-700)", marginBottom: "4px", fontWeight: 600 }}>
+                AI Provider
+              </label>
+              <select
+                className="input"
+                value={aiProvider}
+                onChange={(e) => setAiProvider(e.target.value)}
+                style={{ width: "100%", fontSize: "13px" }}
+              >
+                <option value="gemini">Google Gemini (Free tier available)</option>
+                <option value="openai">OpenAI (GPT-4o / GPT-4o-mini)</option>
+                <option value="groq">Groq (Ultra-fast Llama / Mistral)</option>
+                <option value="deepseek">DeepSeek (V3 / R1)</option>
+                <option value="custom">Custom (OpenAI Compatible Endpoint)</option>
+              </select>
+            </div>
+
+            {/* API Key */}
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                <label style={{ fontSize: "12px", color: "var(--color-neutral-700)", fontWeight: 600 }}>
+                  API Key {hasAiKey && <span style={{ color: "var(--color-accent-2-700)", fontWeight: 400 }}>(Saved)</span>}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowAiKey(!showAiKey)}
+                  style={{ background: "transparent", border: "none", fontSize: "11px", color: "var(--color-accent)", cursor: "pointer" }}
+                >
+                  {showAiKey ? "Hide" : "Show"}
+                </button>
+              </div>
+              <input
+                type={showAiKey ? "text" : "password"}
+                className="input lg-mono"
+                placeholder={hasAiKey ? "•••••••••••••••• (Leave blank to keep)" : "Enter API key"}
+                value={aiApiKey}
+                onChange={(e) => setAiApiKey(e.target.value)}
+                style={{ width: "100%", fontSize: "13px" }}
+              />
+            </div>
+
+            {/* Model Name (Optional) */}
+            <div>
+              <label style={{ display: "block", fontSize: "12px", color: "var(--color-neutral-700)", marginBottom: "4px", fontWeight: 600 }}>
+                Model Name (Optional)
+              </label>
+              <input
+                type="text"
+                className="input lg-mono"
+                placeholder={
+                  aiProvider === "gemini" ? "gemini-1.5-flash" :
+                  aiProvider === "openai" ? "gpt-4o-mini" :
+                  aiProvider === "groq" ? "llama-3.3-70b-versatile" :
+                  aiProvider === "deepseek" ? "deepseek-chat" : "model-name"
+                }
+                value={aiModel}
+                onChange={(e) => setAiModel(e.target.value)}
+                style={{ width: "100%", fontSize: "13px" }}
+              />
+            </div>
+
+            {/* Base URL (for custom or deepseek) */}
+            {(aiProvider === "custom" || aiProvider === "deepseek") && (
+              <div>
+                <label style={{ display: "block", fontSize: "12px", color: "var(--color-neutral-700)", marginBottom: "4px", fontWeight: 600 }}>
+                  Base URL
+                </label>
+                <input
+                  type="text"
+                  className="input lg-mono"
+                  placeholder={aiProvider === "deepseek" ? "https://api.deepseek.com/v1" : "https://api.example.com/v1"}
+                  value={aiBaseUrl}
+                  onChange={(e) => setAiBaseUrl(e.target.value)}
+                  style={{ width: "100%", fontSize: "13px" }}
+                />
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginTop: "4px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={saveAiSettings}
+              disabled={savingAi}
+              style={{ fontSize: "13px" }}
+            >
+              {savingAi ? "Saving..." : "Save AI Settings"}
+            </button>
+            {hasAiKey && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={removeAiKey}
+                disabled={savingAi}
+                style={{ fontSize: "13px", color: "var(--color-neutral-700)" }}
+              >
+                Remove Key
+              </button>
+            )}
+            {aiSaveMsg && (
+              <span style={{ fontSize: "13px", color: aiSaveMsg.ok ? "var(--color-accent-2-700)" : "#ef4444", fontWeight: 600 }}>
+                {aiSaveMsg.text}
+              </span>
+            )}
+          </div>
+
+          <div style={{ marginTop: "var(--space-2)", padding: "10px 14px", borderRadius: "10px", background: "var(--color-neutral-200)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px" }}>
+            <div style={{ fontSize: "12px", color: "var(--color-neutral-800)" }}>
+              <strong>Assistance Toggles:</strong> You can toggle 💡 <strong>AI Hints</strong> and 📺 <strong>Video Solutions</strong> on or off individually in the LeetGeek extension popup.
+            </div>
+            <div style={{ display: "flex", gap: "8px", fontSize: "11px" }}>
+              <span style={{ padding: "3px 8px", borderRadius: "999px", background: "var(--color-accent-100)", color: "var(--color-accent-700)", fontWeight: 600 }}>💡 AI Hints Customizable</span>
+              <span style={{ padding: "3px 8px", borderRadius: "999px", background: "var(--color-accent-2-100)", color: "var(--color-accent-2-700)", fontWeight: 600 }}>📺 Video Walkthroughs Customizable</span>
+            </div>
           </div>
         </div>
 

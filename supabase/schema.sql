@@ -8,9 +8,19 @@ create table if not exists users (
   target_repo_owner   text,
   target_repo_name    text,
   extension_token     uuid        unique not null default gen_random_uuid(),
+  ai_provider         text        default 'gemini',
+  ai_api_key          text,
+  ai_model            text,
+  ai_base_url         text,
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now()
 );
+
+-- Migration for existing installations
+alter table users add column if not exists ai_provider text default 'gemini';
+alter table users add column if not exists ai_api_key text;
+alter table users add column if not exists ai_model text;
+alter table users add column if not exists ai_base_url text;
 
 create table if not exists synced_submissions (
   id                      uuid        primary key default gen_random_uuid(),

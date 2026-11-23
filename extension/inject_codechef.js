@@ -75,9 +75,19 @@
 
   function dispatchWrong(data) {
     const raw = data?.result_code ?? data?.status ?? data?.verdict ?? data?.result?.result_code ?? '';
-    if (!raw || String(raw).toLowerCase() === 'running' || String(raw).toLowerCase() === 'compiling') return;
+    const s = String(raw).toLowerCase().trim();
+    if (!s || s === 'running' || s === 'compiling' || s === 'ok' || s === 'success' || s === 'pending') return;
+    const readableMap = {
+      wa: 'Wrong Answer',
+      tle: 'Time Limit Exceeded',
+      cte: 'Compile Error',
+      re: 'Runtime Error',
+      mle: 'Memory Limit Exceeded',
+    };
+    const status = readableMap[s] || String(raw);
+    console.log('[LeetGeek] CodeChef wrong submission:', status);
     window.dispatchEvent(new CustomEvent('__leetgeek_cc_wrong', {
-      detail: { status: String(raw) }
+      detail: { status }
     }));
   }
 

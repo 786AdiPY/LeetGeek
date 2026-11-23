@@ -110,6 +110,74 @@
       .footer { margin-top: 14px; text-align: center; }
       .footer a { color: var(--accent); text-decoration: none; font-size: 13px; font-weight: 600; }
       .footer a:hover { color: var(--accent-700); }
+
+      /* Toggle Switch Styles */
+      .toggle-card {
+        margin-top: 14px;
+        padding: 10px 12px;
+        background: var(--surface);
+        border: 1px solid var(--divider);
+        border-radius: 12px;
+      }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 0;
+      }
+      .toggle-row:not(:last-child) {
+        border-bottom: 1px solid var(--divider);
+      }
+      .toggle-label {
+        display: flex;
+        flex-direction: column;
+      }
+      .toggle-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text);
+      }
+      .toggle-desc {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 36px;
+        height: 20px;
+        flex-shrink: 0;
+      }
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: var(--neutral-500);
+        transition: .2s;
+        border-radius: 20px;
+      }
+      .slider:before {
+        position: absolute;
+        content: "";
+        height: 14px;
+        width: 14px;
+        left: 3px;
+        bottom: 3px;
+        background-color: #fff;
+        transition: .2s;
+        border-radius: 50%;
+      }
+      input:checked + .slider {
+        background-color: var(--accent);
+      }
+      input:checked + .slider:before {
+        transform: translateX(16px);
+      }
     </style>
   </head>
   <body>
@@ -125,8 +193,82 @@
 
     <label>Extension Token</label>
     <input type="password" id="token" placeholder="Paste your token" />
-    <button id="save">Save</button>
+    <button id="save">Save Token</button>
     <div id="status" class="status"></div>
+
+    <!-- Active Problem Help Section -->
+    <div id="video-section" style="display: none; margin-top: 14px; padding: 12px; background: var(--surface); border: 1px solid var(--divider); border-radius: 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+        <span style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px;">Problem Assistant</span>
+        <span id="problem-platform" style="font-size: 11px; color: var(--muted); text-transform: capitalize;"></span>
+      </div>
+      <div id="problem-title" style="font-size: 13px; font-weight: 600; margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <button id="hint-btn" type="button" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: rgba(198,113,57,0.15); border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;">
+          💡 Get AI Hint
+        </button>
+        <div id="hint-box" style="display: none; font-size: 12px; line-height: 1.4; padding: 10px; background: var(--bg); border-radius: 8px; border-left: 3px solid var(--accent); max-height: 140px; overflow-y: auto;"></div>
+        <a id="video-btn" href="#" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: var(--accent); color: var(--bg); border-radius: 999px; text-decoration: none; font-size: 12px; font-weight: 700;">
+          ▶ Watch Solution on YouTube
+        </a>
+      </div>
+    </div>
+
+    <!-- Assistance Feature Toggles -->
+    <div class="toggle-card">
+      <div style="font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+        Assistance Features
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-label">
+          <span class="toggle-title">💡 Enable AI Hint</span>
+          <span class="toggle-desc">Smart hints on failed runs</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-hints" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-label">
+          <span class="toggle-title">📺 Enable Video Solutions</span>
+          <span class="toggle-desc">YouTube walkthroughs</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="toggle-video" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Collapsible AI Key Setup Section -->
+    <div style="margin-top: 14px; padding: 10px; background: var(--surface); border: 1px solid var(--divider); border-radius: 12px;">
+      <details>
+        <summary style="font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; user-select: none;">
+          🤖 AI Settings (Revision & Hints)
+        </summary>
+        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+          <div>
+            <label style="font-size: 11px; margin-bottom: 3px;">Provider</label>
+            <select id="ai-provider" style="width: 100%; padding: 7px 10px; background: var(--bg); border: 1px solid var(--divider); border-radius: 8px; color: var(--text); font-size: 12px;">
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="groq">Groq</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="custom">Custom Endpoint</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 11px; margin-bottom: 3px;">API Key</label>
+            <input type="password" id="ai-key" placeholder="Enter AI API Key" style="font-size: 12px; padding: 7px 10px; border-radius: 8px; background: var(--bg);" />
+          </div>
+          <button id="save-ai" style="padding: 7px; background: var(--accent); color: var(--bg); border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+            Save AI Key
+          </button>
+          <div id="ai-status" style="font-size: 11px; text-align: center; display: none;"></div>
+        </div>
+      </details>
+    </div>
 
     <div class="footer">
       <a href="https://leet-geek.vercel.app/dashboard" target="_blank">Get your token →</a>

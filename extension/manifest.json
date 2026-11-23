@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "description": "Auto-commit LeetCode, GeeksForGeeks, CodeChef, Codeforces, and HackerRank solutions to GitHub.",
   "permissions": [
-    "storage"
+    "storage",
+    "activeTab"
   ],
   "host_permissions": [
     "https://leetcode.com/*",
@@ -12,7 +13,9 @@
     "https://www.codechef.com/*",
     "https://codeforces.com/*",
     "https://www.hackerrank.com/*",
-    "https://leet-geek.vercel.app/*"
+    "https://leet-geek.vercel.app/*",
+    "https://*.youtube.com/*",
+    "https://*.ytimg.com/*"
   ],
   "content_scripts": [
     {

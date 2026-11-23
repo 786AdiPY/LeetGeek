@@ -50,6 +50,25 @@ export async function updateUserRepo(
   if (error) throw error;
 }
 
+export async function updateUserAIConfig(
+  userId: string,
+  config: {
+    ai_provider?: string | null;
+    ai_api_key?: string | null;
+    ai_model?: string | null;
+    ai_base_url?: string | null;
+  }
+): Promise<void> {
+  const { error } = await supabase
+    .from("users")
+    .update({
+      ...config,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", userId);
+  if (error) throw error;
+}
+
 export async function isAlreadySynced(
   userId: string,
   submissionId: string
