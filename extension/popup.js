@@ -2,6 +2,10 @@ const tokenInput = document.getElementById("token");
 const saveBtn = document.getElementById("save");
 const statusEl = document.getElementById("status");
 
+const aiKeyContainer = document.getElementById("ai-key-container");
+const aiKeyTitle = document.getElementById("ai-key-title");
+const aiKeyEditBtn = document.getElementById("ai-key-edit-btn");
+const aiKeyFields = document.getElementById("ai-key-fields");
 const aiProviderSelect = document.getElementById("ai-provider");
 const aiKeyInput = document.getElementById("ai-key");
 const saveAiBtn = document.getElementById("save-ai");
@@ -11,6 +15,44 @@ const toggleHints = document.getElementById("toggle-hints");
 const toggleVideo = document.getElementById("toggle-video");
 
 let activeProblem = null;
+let savedAiKey = "";
+let savedAiProvider = "gemini";
+
+function formatProvider(p) {
+  const map = {
+    gemini: "Gemini",
+    openai: "OpenAI",
+    groq: "Groq",
+    deepseek: "DeepSeek",
+    custom: "Custom",
+  };
+  return map[p] || p;
+}
+
+function updateAiKeyUI(hasKey, provider, shouldFocus = false) {
+  if (!aiKeyContainer) return;
+
+  const hintsEnabled = toggleHints && toggleHints.checked;
+  if (!hintsEnabled) {
+    aiKeyContainer.style.display = "none";
+    return;
+  }
+
+  aiKeyContainer.style.display = "block";
+
+  if (hasKey) {
+    if (aiKeyTitle) aiKeyTitle.textContent = `✓ Key Configured (${formatProvider(provider)})`;
+    if (aiKeyEditBtn) aiKeyEditBtn.style.display = "block";
+    if (aiKeyFields) aiKeyFields.style.display = "none";
+  } else {
+    if (aiKeyTitle) aiKeyTitle.textContent = "🔑 Enter AI API Key";
+    if (aiKeyEditBtn) aiKeyEditBtn.style.display = "none";
+    if (aiKeyFields) aiKeyFields.style.display = "flex";
+    if (shouldFocus && aiKeyInput) {
+      setTimeout(() => aiKeyInput.focus(), 100);
+    }
+  }
+}
 
 // Load stored settings
 chrome.storage.sync.get(
@@ -21,10 +63,12 @@ chrome.storage.sync.get(
       showStatus("Connected ✓", "ok");
     }
     if (r.aiProvider && aiProviderSelect) {
+      savedAiProvider = r.aiProvider;
       aiProviderSelect.value = r.aiProvider;
     }
-    if (r.aiApiKey && aiKeyInput) {
-      aiKeyInput.value = r.aiApiKey;
+    if (r.aiApiKey) {
+      savedAiKey = r.aiApiKey;
+      if (aiKeyInput) aiKeyInput.value = r.aiApiKey;
     }
     if (toggleHints) {
       toggleHints.checked = r.enableAiHints !== false; // default true
@@ -32,6 +76,8 @@ chrome.storage.sync.get(
     if (toggleVideo) {
       toggleVideo.checked = r.enableVideoSolutions !== false; // default true
     }
+
+    updateAiKeyUI(Boolean(savedAiKey), savedAiProvider);
     updateProblemSectionVisibility();
   }
 );
@@ -39,8 +85,24 @@ chrome.storage.sync.get(
 // Toggle listeners
 if (toggleHints) {
   toggleHints.addEventListener("change", () => {
-    chrome.storage.sync.set({ enableAiHints: toggleHints.checked });
+    const isEnabled = toggleHints.checked;
+    chrome.storage.sync.set({ enableAiHints: isEnabled });
+
+    // When user turns on AI Hints, ask for the API key if missing (or show configured status)
+    updateAiKeyUI(Boolean(savedAiKey), savedAiProvider, isEnabled && !savedAiKey);
     updateProblemSectionVisibility();
+  });
+}
+
+if (aiKeyEditBtn) {
+  aiKeyEditBtn.addEventListener("click", () => {
+    if (!aiKeyFields) return;
+    const isHidden = aiKeyFields.style.display === "none";
+    aiKeyFields.style.display = isHidden ? "flex" : "none";
+    aiKeyEditBtn.textContent = isHidden ? "Close" : "Change";
+    if (isHidden && aiKeyInput) {
+      aiKeyInput.focus();
+    }
   });
 }
 
@@ -84,7 +146,23 @@ if (saveAiBtn) {
     const apiKey = aiKeyInput.value.trim();
     const token = tokenInput.value.trim();
 
+    if (!apiKey) {
+      if (aiStatusEl) {
+        aiStatusEl.style.display = "block";
+        aiStatusEl.style.color = "#ef4444";
+        aiStatusEl.textContent = "Please enter an API key.";
+        setTimeout(() => { aiStatusEl.style.display = "none"; }, 3000);
+      }
+      return;
+    }
+
+    savedAiKey = apiKey;
+    savedAiProvider = provider;
+
     chrome.storage.sync.set({ aiProvider: provider, aiApiKey: apiKey }, () => {
+      updateAiKeyUI(true, provider);
+      if (aiKeyEditBtn) aiKeyEditBtn.textContent = "Change";
+
       if (token) {
         chrome.runtime.sendMessage(
           {
@@ -96,8 +174,8 @@ if (saveAiBtn) {
             if (aiStatusEl) {
               aiStatusEl.style.display = "block";
               aiStatusEl.style.color = res?.ok ? "#22c55e" : "#eab308";
-              aiStatusEl.textContent = res?.ok ? "AI Key synced with account ✓" : "Saved locally ✓";
-              setTimeout(() => { aiStatusEl.style.display = "none"; }, 3000);
+              aiStatusEl.textContent = res?.ok ? "AI Key active & synced! ✓" : "Saved locally ✓";
+              setTimeout(() => { aiStatusEl.style.display = "none"; }, 3500);
             }
           }
         );
@@ -162,7 +240,8 @@ try {
               if (hintRes?.ok && hintRes.hint) {
                 hintBox.innerHTML = `<strong>💡 Hint:</strong><br/>${hintRes.hint.replace(/\n/g, '<br/>')}`;
               } else if (hintRes?.needsKey) {
-                hintBox.innerHTML = `<span style="color:#ef4444;">⚠️ AI Key Required:</span> Expand AI Settings below or visit dashboard to set your API key.`;
+                hintBox.innerHTML = `<span style="color:#ef4444;">⚠️ AI Key Required:</span> Enter your API key in the Assistance Features section above to activate hints.`;
+                updateAiKeyUI(false, savedAiProvider, true);
               } else {
                 hintBox.textContent = hintRes?.error || "Could not generate hint.";
               }

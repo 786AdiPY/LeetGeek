@@ -229,6 +229,29 @@
           <span class="slider"></span>
         </label>
       </div>
+
+      <!-- Expandable AI Key Prompt Box (opens when AI Hint toggle is ON) -->
+      <div id="ai-key-container" style="display: none; margin: 8px 0 10px; padding: 10px; background: var(--bg); border: 1px solid var(--accent); border-radius: 10px;">
+        <div id="ai-key-badge" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+          <span id="ai-key-title" style="font-size: 11px; font-weight: 700; color: var(--accent);">🔑 Enter AI API Key</span>
+          <button id="ai-key-edit-btn" type="button" style="display: none; background: transparent; border: none; font-size: 11px; color: var(--accent); cursor: pointer; text-decoration: underline; font-weight: 600;">Change</button>
+        </div>
+        <div id="ai-key-fields" style="display: flex; flex-direction: column; gap: 6px;">
+          <select id="ai-provider" style="width: 100%; padding: 7px 10px; background: var(--surface); border: 1px solid var(--divider); border-radius: 8px; color: var(--text); font-size: 12px;">
+            <option value="gemini">Google Gemini (Recommended / Free tier)</option>
+            <option value="openai">OpenAI (GPT-4o-mini)</option>
+            <option value="groq">Groq (Ultra-fast Llama)</option>
+            <option value="deepseek">DeepSeek (V3 / R1)</option>
+            <option value="custom">Custom Endpoint</option>
+          </select>
+          <input type="password" id="ai-key" placeholder="Paste your API key here" style="font-size: 12px; padding: 7px 10px; border-radius: 8px; background: var(--surface);" />
+          <button id="save-ai" type="button" style="padding: 8px; background: var(--accent); color: var(--bg); border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s;">
+            Save Key & Activate Hints
+          </button>
+        </div>
+        <div id="ai-status" style="font-size: 11px; margin-top: 6px; text-align: center; display: none;"></div>
+      </div>
+
       <div class="toggle-row">
         <div class="toggle-label">
           <span class="toggle-title">📺 Enable Video Solutions</span>
@@ -239,35 +262,6 @@
           <span class="slider"></span>
         </label>
       </div>
-    </div>
-
-    <!-- Collapsible AI Key Setup Section -->
-    <div style="margin-top: 14px; padding: 10px; background: var(--surface); border: 1px solid var(--divider); border-radius: 12px;">
-      <details>
-        <summary style="font-size: 12px; font-weight: 700; color: var(--text); cursor: pointer; user-select: none;">
-          🤖 AI Settings (Revision & Hints)
-        </summary>
-        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div>
-            <label style="font-size: 11px; margin-bottom: 3px;">Provider</label>
-            <select id="ai-provider" style="width: 100%; padding: 7px 10px; background: var(--bg); border: 1px solid var(--divider); border-radius: 8px; color: var(--text); font-size: 12px;">
-              <option value="gemini">Google Gemini</option>
-              <option value="openai">OpenAI</option>
-              <option value="groq">Groq</option>
-              <option value="deepseek">DeepSeek</option>
-              <option value="custom">Custom Endpoint</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size: 11px; margin-bottom: 3px;">API Key</label>
-            <input type="password" id="ai-key" placeholder="Enter AI API Key" style="font-size: 12px; padding: 7px 10px; border-radius: 8px; background: var(--bg);" />
-          </div>
-          <button id="save-ai" style="padding: 7px; background: var(--accent); color: var(--bg); border: none; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
-            Save AI Key
-          </button>
-          <div id="ai-status" style="font-size: 11px; text-align: center; display: none;"></div>
-        </div>
-      </details>
     </div>
 
     <div class="footer">

@@ -287,8 +287,28 @@ async function showVideoSuggestion(status, platformName = "hackerrank") {
         } else if (hintRes?.needsKey) {
           hintBtn.style.display = "none";
           hintResult.style.display = "block";
-          hintResult.style.borderLeftColor = "#ef4444";
-          hintResult.innerHTML = `<div style="font-weight:700;color:#f87171;margin-bottom:4px;font-size:11px;">⚠️ AI KEY REQUIRED</div>To get AI hints, please add your Gemini, OpenAI, or Groq API key in the LeetGeek extension popup or web dashboard.`;
+          hintResult.style.borderLeftColor = "#f97316";
+          hintResult.innerHTML = `
+            <div style="font-weight:700;color:#fb923c;margin-bottom:4px;font-size:11px;">🔑 AI API KEY REQUIRED</div>
+            <div style="font-size:11px;color:#d1d5db;margin-bottom:6px;">Paste your Gemini, OpenAI, or Groq key to activate hints:</div>
+            <div style="display:flex;gap:4px;">
+              <input type="password" id="__leetgeek_k" placeholder="Paste API key" style="flex:1;padding:5px 8px;font-size:11px;border-radius:6px;border:1px solid rgba(255,255,255,0.25);background:#111827;color:#fff;outline:none;" />
+              <button id="__leetgeek_kb" type="button" style="padding:5px 10px;font-size:11px;border-radius:6px;border:none;background:#f97316;color:#fff;font-weight:700;cursor:pointer;">Save & Hint</button>
+            </div>
+          `;
+          const kInp = hintResult.querySelector('#__leetgeek_k');
+          const kBtn = hintResult.querySelector('#__leetgeek_kb');
+          if (kInp && kBtn) {
+            kInp.focus();
+            kBtn.onclick = () => {
+              const val = kInp.value.trim();
+              if (!val) return;
+              chrome.storage.sync.set({ aiApiKey: val, enableAiHints: true }, () => {
+                hintBtn.style.display = "flex";
+                hintBtn.click();
+              });
+            };
+          }
         } else {
           hintBtn.disabled = false;
           hintBtn.style.opacity = "1";
