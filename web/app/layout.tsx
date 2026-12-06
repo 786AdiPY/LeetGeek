@@ -17,10 +17,66 @@ const figtree = Figtree({
   display: "swap",
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://leet-geek.vercel.app";
+
 export const metadata: Metadata = {
-  title: "LeetGeek — Your solutions, committed for you.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "LeetGeek — Auto-Commit LeetCode, GFG, CodeChef & Codeforces to GitHub",
+    template: "%s | LeetGeek",
+  },
   description:
-    "Solve on any platform, LeetGeek pushes each accepted answer straight to your GitHub repo, sorted and labelled.",
+    "LeetGeek is a free Chrome, Edge, and Brave extension that automatically commits accepted LeetCode, GeeksforGeeks, CodeChef, Codeforces, and HackerRank solutions to GitHub with AI revision notes and smart hints.",
+  keywords: [
+    "LeetGeek",
+    "leetgeek",
+    "Leet Geek",
+    "LeetCode to GitHub",
+    "LeetCode GitHub sync",
+    "GeeksforGeeks to GitHub",
+    "CodeChef to GitHub",
+    "Codeforces to GitHub",
+    "HackerRank to GitHub",
+    "auto commit solutions to GitHub",
+    "AI revision notes coding",
+    "DSA GitHub tracker",
+  ],
+  applicationName: "LeetGeek",
+  authors: [{ name: "LeetGeek" }],
+  creator: "LeetGeek",
+  publisher: "LeetGeek",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: SITE_URL,
+    siteName: "LeetGeek",
+    title: "LeetGeek — Your coding solutions, committed for you.",
+    description:
+      "Automatically push accepted LeetCode, GeeksforGeeks, CodeChef, Codeforces, and HackerRank solutions to GitHub — with AI revision notes and instant hints.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "LeetGeek — Auto-Commit Coding Solutions to GitHub",
+    description:
+      "Sync LeetCode, GeeksforGeeks, CodeChef, Codeforces & HackerRank submissions to GitHub with AI revision notes and smart hints.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 // Apply the saved theme before first paint to avoid a flash.
